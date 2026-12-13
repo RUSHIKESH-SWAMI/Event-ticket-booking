@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.events.models import Event
+from apps.events.tests.factories import EventFactory
 
 EVENTS_URL = "/api/events"
 
@@ -151,3 +152,25 @@ def test_create_event_with_past_date_returns_400(admin_client: APIClient) -> Non
     assert "date_time" in body["error"]["details"]
     assert "future" in body["error"]["details"]["date_time"][0].lower()
     assert Event.objects.count() == 0
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("incoming_code", ["ABC1", "  abc1 "])
+def test_create_event_duplicate_code_returns_409(
+    admin_client: APIClient,
+    incoming_code: str,
+) -> None:
+    """Creating an event with an existing normalized code is rejected with 409."""
+    EventFactory(event_code="ABC1")
+
+    response = admin_client.post(
+        EVENTS_URL,
+        _valid_event_payload(event_code=incoming_code),
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_409_CONFLICT
+    body = response.json()
+    assert body["error"]["code"] == "duplicate_event_code"
+    assert "event_code" in body["error"]["details"]
+    assert Event.objects.count() == 1
