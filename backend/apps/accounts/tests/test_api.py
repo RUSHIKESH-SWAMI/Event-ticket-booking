@@ -10,6 +10,7 @@ from apps.accounts.tests.factories import UserFactory
 User = get_user_model()
 
 REGISTER_URL = "/api/auth/register"
+LOGIN_URL = "/api/auth/login"
 
 
 @pytest.mark.django_db
@@ -143,3 +144,97 @@ def test_register_ignores_role_escalation_attempt(api_client: APIClient) -> None
     created = User.objects.get(email="attacker@example.com")
     assert created.role == User.Role.USER
     assert created.is_admin is False
+
+
+@pytest.mark.django_db
+def test_login_valid_credentials_returns_tokens_and_user(api_client: APIClient) -> None:
+    """POST /api/auth/login returns access, refresh, and user profile including role."""
+    user = UserFactory(
+        email="alice@example.com",
+        password="StrongPassword123!",
+        first_name="Alice",
+        last_name="Smith",
+        role=User.Role.ADMIN,
+    )
+
+    response = api_client.post(
+        LOGIN_URL,
+        {"email": "alice@example.com", "password": "StrongPassword123!"},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    body = response.json()
+    assert set(body.keys()) == {"access", "refresh", "user"}
+    assert isinstance(body["access"], str) and body["access"]
+    assert isinstance(body["refresh"], str) and body["refresh"]
+    assert body["user"] == {
+        "id": user.id,
+        "email": "alice@example.com",
+        "first_name": "Alice",
+        "last_name": "Smith",
+        "role": User.Role.ADMIN,
+    }
+
+
+@pytest.mark.django_db
+def test_login_email_is_case_insensitive(api_client: APIClient) -> None:
+    """Login matches user email regardless of input casing."""
+    UserFactory(email="caseuser@example.com", password="StrongPassword123!")
+
+    response = api_client.post(
+        LOGIN_URL,
+        {"email": "CaseUser@EXAMPLE.com", "password": "StrongPassword123!"},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["user"]["email"] == "caseuser@example.com"
+
+
+@pytest.mark.django_db
+def test_login_wrong_password_and_unknown_email_return_identical_401(
+    api_client: APIClient,
+) -> None:
+    """Wrong password and unknown email return 401 with the exact same generic message."""
+    UserFactory(email="real@example.com", password="StrongPassword123!")
+
+    wrong_pw_resp = api_client.post(
+        LOGIN_URL,
+        {"email": "real@example.com", "password": "WrongPassword999!"},
+        format="json",
+    )
+    unknown_email_resp = api_client.post(
+        LOGIN_URL,
+        {"email": "nobody@example.com", "password": "StrongPassword123!"},
+        format="json",
+    )
+
+    assert wrong_pw_resp.status_code == status.HTTP_401_UNAUTHORIZED
+    assert unknown_email_resp.status_code == status.HTTP_401_UNAUTHORIZED
+    assert wrong_pw_resp.json() == unknown_email_resp.json()
+    error = wrong_pw_resp.json()["error"]
+    assert error["code"] == "invalid_credentials"
+    assert error["message"] == "Invalid email or password."
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("payload", "expected_field"),
+    [
+        ({"password": "StrongPassword123!"}, "email"),
+        ({"email": "user@example.com"}, "password"),
+    ],
+)
+def test_login_missing_fields_returns_400(
+    api_client: APIClient,
+    payload: dict[str, str],
+    expected_field: str,
+) -> None:
+    """Login with missing email or password returns 400 validation_error."""
+    response = api_client.post(LOGIN_URL, payload, format="json")
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert expected_field in body["error"]["details"]
