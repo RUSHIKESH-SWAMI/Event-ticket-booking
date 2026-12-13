@@ -1,0 +1,205 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0 -- <project-root>/backend/.venv/bin/python3
+cachedir: .pytest_cache
+django: version: 5.2.20, settings: config.settings (from ini)
+rootdir: <project-root>/backend
+configfile: pyproject.toml
+plugins: cov-6.3.0, django-4.14.0, Faker-40.69.0
+collecting ... collected 152 items
+
+apps/accounts/tests/test_api.py::test_register_happy_path_creates_user_and_omits_password PASSED [  0%]
+apps/accounts/tests/test_api.py::test_register_allows_optional_first_and_last_name PASSED [  1%]
+apps/accounts/tests/test_api.py::test_register_duplicate_email_case_insensitive_returns_409 PASSED [  1%]
+apps/accounts/tests/test_api.py::test_register_missing_or_invalid_fields_returns_400[payload0-email] PASSED [  2%]
+apps/accounts/tests/test_api.py::test_register_missing_or_invalid_fields_returns_400[payload1-password] PASSED [  3%]
+apps/accounts/tests/test_api.py::test_register_missing_or_invalid_fields_returns_400[payload2-email] PASSED [  3%]
+apps/accounts/tests/test_api.py::test_register_weak_password_returns_400[short1!] PASSED [  4%]
+apps/accounts/tests/test_api.py::test_register_weak_password_returns_400[123456789] PASSED [  5%]
+apps/accounts/tests/test_api.py::test_register_weak_password_returns_400[password] PASSED [  5%]
+apps/accounts/tests/test_api.py::test_register_ignores_role_escalation_attempt PASSED [  6%]
+apps/accounts/tests/test_api.py::test_login_valid_credentials_returns_tokens_and_user PASSED [  7%]
+apps/accounts/tests/test_api.py::test_login_email_is_case_insensitive PASSED [  7%]
+apps/accounts/tests/test_api.py::test_login_wrong_password_and_unknown_email_return_identical_401 PASSED [  8%]
+apps/accounts/tests/test_api.py::test_login_missing_fields_returns_400[payload0-email] PASSED [  9%]
+apps/accounts/tests/test_api.py::test_login_missing_fields_returns_400[payload1-password] PASSED [  9%]
+apps/accounts/tests/test_api.py::test_me_requires_authentication PASSED  [ 10%]
+apps/accounts/tests/test_api.py::test_me_rejects_invalid_bearer_token PASSED [ 11%]
+apps/accounts/tests/test_api.py::test_me_returns_current_user_with_valid_token PASSED [ 11%]
+apps/accounts/tests/test_api.py::test_refresh_with_valid_token_returns_new_access_token PASSED [ 12%]
+apps/accounts/tests/test_api.py::test_refresh_with_invalid_token_returns_401 PASSED [ 13%]
+apps/accounts/tests/test_models.py::test_create_user_lowercases_email_and_hashes_password PASSED [ 13%]
+apps/accounts/tests/test_models.py::test_create_user_without_email_raises_value_error[] PASSED [ 14%]
+apps/accounts/tests/test_models.py::test_create_user_without_email_raises_value_error[   ] PASSED [ 15%]
+apps/accounts/tests/test_models.py::test_create_user_without_email_raises_value_error[None] PASSED [ 15%]
+apps/accounts/tests/test_models.py::test_create_superuser_sets_admin_role_and_flags PASSED [ 16%]
+apps/accounts/tests/test_models.py::test_create_superuser_requires_admin_flags[overrides0] PASSED [ 17%]
+apps/accounts/tests/test_models.py::test_create_superuser_requires_admin_flags[overrides1] PASSED [ 17%]
+apps/accounts/tests/test_models.py::test_create_superuser_requires_admin_flags[overrides2] PASSED [ 18%]
+apps/bookings/tests/test_api.py::test_book_tickets_happy_path_returns_201_and_decrements_seats PASSED [ 19%]
+apps/bookings/tests/test_api.py::test_book_all_remaining_seats_marks_event_sold_out PASSED [ 19%]
+apps/bookings/tests/test_api.py::test_book_tickets_requires_authentication PASSED [ 20%]
+apps/bookings/tests/test_api.py::test_book_invalid_ticket_counts_return_400_and_leave_seats_unchanged[payload0] PASSED [ 21%]
+apps/bookings/tests/test_api.py::test_book_invalid_ticket_counts_return_400_and_leave_seats_unchanged[payload1] PASSED [ 21%]
+apps/bookings/tests/test_api.py::test_book_invalid_ticket_counts_return_400_and_leave_seats_unchanged[payload2] PASSED [ 22%]
+apps/bookings/tests/test_api.py::test_book_invalid_ticket_counts_return_400_and_leave_seats_unchanged[payload3] PASSED [ 23%]
+apps/bookings/tests/test_api.py::test_book_invalid_ticket_counts_return_400_and_leave_seats_unchanged[payload4] PASSED [ 23%]
+apps/bookings/tests/test_api.py::test_book_invalid_ticket_counts_return_400_and_leave_seats_unchanged[payload5] PASSED [ 24%]
+apps/bookings/tests/test_api.py::test_book_invalid_ticket_counts_return_400_and_leave_seats_unchanged[payload6] PASSED [ 25%]
+apps/bookings/tests/test_api.py::test_book_invalid_ticket_counts_return_400_and_leave_seats_unchanged[payload7] PASSED [ 25%]
+apps/bookings/tests/test_api.py::test_book_more_than_available_seats_returns_400_and_leaves_unchanged PASSED [ 26%]
+apps/bookings/tests/test_api.py::test_book_sold_out_event_returns_400 PASSED [ 26%]
+apps/bookings/tests/test_api.py::test_book_past_event_returns_400_and_leaves_unchanged PASSED [ 27%]
+apps/bookings/tests/test_api.py::test_book_nonexistent_event_returns_404 PASSED [ 28%]
+apps/bookings/tests/test_api.py::test_booking_snapshots_ticket_price_across_future_price_changes PASSED [ 28%]
+apps/bookings/tests/test_api.py::test_my_bookings_returns_own_bookings_newest_first_with_can_cancel PASSED [ 29%]
+apps/bookings/tests/test_api.py::test_my_bookings_returns_empty_list_when_user_has_none PASSED [ 30%]
+apps/bookings/tests/test_api.py::test_my_bookings_requires_authentication PASSED [ 30%]
+apps/bookings/tests/test_api.py::test_cancel_booking_owner_returns_200_and_restores_seats PASSED [ 31%]
+apps/bookings/tests/test_api.py::test_cancel_booking_twice_returns_400_without_double_refunding_seats PASSED [ 32%]
+apps/bookings/tests/test_api.py::test_cancel_other_users_booking_returns_404_and_leaves_unchanged PASSED [ 32%]
+apps/bookings/tests/test_api.py::test_cancel_booking_after_event_started_returns_400_and_leaves_unchanged PASSED [ 33%]
+apps/bookings/tests/test_api.py::test_cancel_nonexistent_booking_returns_404 PASSED [ 34%]
+apps/bookings/tests/test_api.py::test_cancel_booking_requires_authentication PASSED [ 34%]
+apps/bookings/tests/test_models.py::test_booking_creation_defaults_and_total_price PASSED [ 35%]
+apps/bookings/tests/test_models.py::test_booking_can_cancel_false_when_cancelled_or_event_started PASSED [ 36%]
+apps/bookings/tests/test_models.py::test_booking_protects_event_from_direct_deletion PASSED [ 36%]
+apps/common/tests/test_permissions.py::test_is_admin_allows_admin_user PASSED [ 37%]
+apps/common/tests/test_permissions.py::test_is_admin_denies_regular_user PASSED [ 38%]
+apps/common/tests/test_permissions.py::test_is_admin_checks_is_admin_rather_than_is_staff PASSED [ 38%]
+apps/events/tests/test_api.py::test_create_event_as_admin_returns_201_and_persists PASSED [ 39%]
+apps/events/tests/test_api.py::test_create_free_event_allowed PASSED     [ 40%]
+apps/events/tests/test_api.py::test_create_event_as_normal_user_returns_403 PASSED [ 40%]
+apps/events/tests/test_api.py::test_create_event_without_token_returns_401 PASSED [ 41%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides0-event_code] PASSED [ 42%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides1-event_code] PASSED [ 42%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides2-name] PASSED [ 43%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides3-name] PASSED [ 44%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides4-venue] PASSED [ 44%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides5-venue] PASSED [ 45%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides6-category] PASSED [ 46%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides7-ticket_price] PASSED [ 46%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides8-seats_available] PASSED [ 47%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides9-seats_available] PASSED [ 48%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides10-seats_available] PASSED [ 48%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides11-seats_available] PASSED [ 49%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides12-seats_available] PASSED [ 50%]
+apps/events/tests/test_api.py::test_create_event_invalid_fields_return_400[overrides13-seats_available] PASSED [ 50%]
+apps/events/tests/test_api.py::test_create_event_missing_required_fields_returns_400 PASSED [ 51%]
+apps/events/tests/test_api.py::test_create_event_with_past_date_returns_400 PASSED [ 51%]
+apps/events/tests/test_api.py::test_create_event_duplicate_code_returns_409[ABC1] PASSED [ 52%]
+apps/events/tests/test_api.py::test_create_event_duplicate_code_returns_409[  abc1 ] PASSED [ 53%]
+apps/events/tests/test_api.py::test_list_upcoming_events_excludes_past_and_orders_ascending PASSED [ 53%]
+apps/events/tests/test_api.py::test_list_events_requires_authentication PASSED [ 54%]
+apps/events/tests/test_api.py::test_retrieve_event_returns_200_for_authenticated_user PASSED [ 55%]
+apps/events/tests/test_api.py::test_retrieve_missing_event_returns_404 PASSED [ 55%]
+apps/events/tests/test_api.py::test_retrieve_event_requires_authentication PASSED [ 56%]
+apps/events/tests/test_api.py::test_update_event_as_admin_saves_changes PASSED [ 57%]
+apps/events/tests/test_api.py::test_update_event_keeping_own_code_is_allowed PASSED [ 57%]
+apps/events/tests/test_api.py::test_update_event_to_other_events_code_returns_409_and_leaves_unchanged PASSED [ 58%]
+apps/events/tests/test_api.py::test_update_event_as_normal_user_returns_403 PASSED [ 59%]
+apps/events/tests/test_api.py::test_update_missing_event_returns_404 PASSED [ 59%]
+apps/events/tests/test_api.py::test_update_event_validates_past_date_and_invalid_fields PASSED [ 60%]
+apps/events/tests/test_api.py::test_delete_event_as_admin_removes_event PASSED [ 61%]
+apps/events/tests/test_api.py::test_delete_event_as_normal_user_returns_403_and_keeps_event PASSED [ 61%]
+apps/events/tests/test_api.py::test_delete_missing_event_returns_404 PASSED [ 62%]
+apps/events/tests/test_api.py::test_search_events_individual_and_combined_filters PASSED [ 63%]
+apps/events/tests/test_api.py::test_search_events_invalid_query_params_return_400[query_params0] PASSED [ 63%]
+apps/events/tests/test_api.py::test_search_events_invalid_query_params_return_400[query_params1] PASSED [ 64%]
+apps/events/tests/test_api.py::test_search_events_invalid_query_params_return_400[query_params2] PASSED [ 65%]
+apps/events/tests/test_api.py::test_search_events_invalid_query_params_return_400[query_params3] PASSED [ 65%]
+apps/events/tests/test_api.py::test_search_events_invalid_query_params_return_400[query_params4] PASSED [ 66%]
+apps/events/tests/test_api.py::test_search_events_invalid_query_params_return_400[query_params5] PASSED [ 67%]
+apps/events/tests/test_api.py::test_search_events_invalid_query_params_return_400[query_params6] PASSED [ 67%]
+apps/events/tests/test_api.py::test_search_events_requires_authentication PASSED [ 68%]
+apps/events/tests/test_api.py::test_add_seats_as_admin_increments_seats_atomically PASSED [ 69%]
+apps/events/tests/test_api.py::test_add_seats_as_normal_user_returns_403_and_leaves_unchanged PASSED [ 69%]
+apps/events/tests/test_api.py::test_add_seats_missing_event_returns_404 PASSED [ 70%]
+apps/events/tests/test_api.py::test_add_seats_without_token_returns_401 PASSED [ 71%]
+apps/events/tests/test_api.py::test_add_seats_invalid_values_return_400_and_leave_unchanged[payload0] PASSED [ 71%]
+apps/events/tests/test_api.py::test_add_seats_invalid_values_return_400_and_leave_unchanged[payload1] PASSED [ 72%]
+apps/events/tests/test_api.py::test_add_seats_invalid_values_return_400_and_leave_unchanged[payload2] PASSED [ 73%]
+apps/events/tests/test_api.py::test_add_seats_invalid_values_return_400_and_leave_unchanged[payload3] PASSED [ 73%]
+apps/events/tests/test_api.py::test_add_seats_invalid_values_return_400_and_leave_unchanged[payload4] PASSED [ 74%]
+apps/events/tests/test_api.py::test_add_seats_invalid_values_return_400_and_leave_unchanged[payload5] PASSED [ 75%]
+apps/events/tests/test_api.py::test_add_seats_invalid_values_return_400_and_leave_unchanged[payload6] PASSED [ 75%]
+apps/events/tests/test_api.py::test_add_seats_invalid_values_return_400_and_leave_unchanged[payload7] PASSED [ 76%]
+apps/events/tests/test_api.py::test_delete_event_with_confirmed_booking_returns_409_and_keeps_event PASSED [ 76%]
+apps/events/tests/test_api.py::test_delete_event_with_only_cancelled_bookings_returns_204 PASSED [ 77%]
+apps/events/tests/test_models.py::test_event_creation_normalizes_event_code PASSED [ 78%]
+apps/events/tests/test_models.py::test_event_code_uniqueness_enforced_at_db_level PASSED [ 78%]
+apps/events/tests/test_models.py::test_event_has_started_and_is_sold_out_properties PASSED [ 79%]
+apps/events/tests/test_models.py::test_event_default_ordering_is_date_time_ascending PASSED [ 80%]
+apps/events/tests/test_seed_demo.py::test_seed_demo_command_creates_demo_data_and_is_idempotent PASSED [ 80%]
+config/tests/test_health.py::test_health_check_returns_ok PASSED         [ 81%]
+apps/bookings/tests/test_services.py::test_concurrent_bookings_for_last_seat_cannot_oversell PASSED [ 82%]
+apps/common/tests/test_exceptions.py::test_validation_error_dict_returns_consistent_envelope PASSED [ 82%]
+apps/common/tests/test_exceptions.py::test_validation_error_list_wraps_into_non_field_errors PASSED [ 83%]
+apps/common/tests/test_exceptions.py::test_authentication_errors_return_401_envelope PASSED [ 84%]
+apps/common/tests/test_exceptions.py::test_permission_denied_returns_403_envelope PASSED [ 84%]
+apps/common/tests/test_exceptions.py::test_http404_returns_404_envelope PASSED [ 85%]
+apps/common/tests/test_exceptions.py::test_domain_conflict_error_returns_409_envelope PASSED [ 86%]
+apps/common/tests/test_exceptions.py::test_unhandled_exception_returns_none PASSED [ 86%]
+apps/common/tests/test_fields.py::test_strict_int_field_accepts_positive_integers[1] PASSED [ 87%]
+apps/common/tests/test_fields.py::test_strict_int_field_accepts_positive_integers[50] PASSED [ 88%]
+apps/common/tests/test_fields.py::test_strict_int_field_allows_zero_when_min_value_is_zero PASSED [ 88%]
+apps/common/tests/test_fields.py::test_strict_int_field_rejects_non_strict_or_below_min_values[0] PASSED [ 89%]
+apps/common/tests/test_fields.py::test_strict_int_field_rejects_non_strict_or_below_min_values[-1] PASSED [ 90%]
+apps/common/tests/test_fields.py::test_strict_int_field_rejects_non_strict_or_below_min_values[2.5] PASSED [ 90%]
+apps/common/tests/test_fields.py::test_strict_int_field_rejects_non_strict_or_below_min_values[2.0] PASSED [ 91%]
+apps/common/tests/test_fields.py::test_strict_int_field_rejects_non_strict_or_below_min_values[2] PASSED [ 92%]
+apps/common/tests/test_fields.py::test_strict_int_field_rejects_non_strict_or_below_min_values[True] PASSED [ 92%]
+apps/common/tests/test_fields.py::test_strict_int_field_rejects_non_strict_or_below_min_values[False] PASSED [ 93%]
+apps/common/tests/test_fields.py::test_strict_int_field_rejects_non_strict_or_below_min_values[None] PASSED [ 94%]
+apps/common/tests/test_fields.py::test_strict_int_field_rejects_missing_value PASSED [ 94%]
+apps/common/tests/test_fields.py::test_strict_int_field_min_zero_still_rejects_invalid_types_and_negatives[-1] PASSED [ 95%]
+apps/common/tests/test_fields.py::test_strict_int_field_min_zero_still_rejects_invalid_types_and_negatives[2.5] PASSED [ 96%]
+apps/common/tests/test_fields.py::test_strict_int_field_min_zero_still_rejects_invalid_types_and_negatives[2.0] PASSED [ 96%]
+apps/common/tests/test_fields.py::test_strict_int_field_min_zero_still_rejects_invalid_types_and_negatives[0] PASSED [ 97%]
+apps/common/tests/test_fields.py::test_strict_int_field_min_zero_still_rejects_invalid_types_and_negatives[True] PASSED [ 98%]
+apps/common/tests/test_fields.py::test_strict_int_field_min_zero_still_rejects_invalid_types_and_negatives[False] PASSED [ 98%]
+apps/common/tests/test_fields.py::test_strict_int_field_min_zero_still_rejects_invalid_types_and_negatives[None] PASSED [ 99%]
+apps/common/tests/test_permissions.py::test_is_admin_denies_anonymous_user PASSED [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.3-final-0 ________________
+
+Name                                           Stmts   Miss  Cover   Missing
+----------------------------------------------------------------------------
+apps/__init__.py                                   0      0   100%
+apps/accounts/__init__.py                          0      0   100%
+apps/accounts/admin.py                            11      0   100%
+apps/accounts/apps.py                              4      0   100%
+apps/accounts/models.py                           45      0   100%
+apps/accounts/permissions.py                       0      0   100%
+apps/accounts/serializers.py                      25      0   100%
+apps/accounts/services.py                         23      2    91%   42-43
+apps/accounts/urls.py                              5      0   100%
+apps/accounts/views.py                            26      0   100%
+apps/bookings/__init__.py                          0      0   100%
+apps/bookings/apps.py                              4      0   100%
+apps/bookings/models.py                           20      1    95%   38
+apps/bookings/permissions.py                       0      0   100%
+apps/bookings/selectors.py                         6      0   100%
+apps/bookings/serializers.py                      18      0   100%
+apps/bookings/services.py                         37      0   100%
+apps/bookings/urls.py                              4      0   100%
+apps/bookings/views.py                            25      0   100%
+apps/common/__init__.py                            0      0   100%
+apps/common/exceptions.py                         69      5    93%   94, 97, 107, 141-142
+apps/common/fields.py                             14      1    93%   28
+apps/common/permissions.py                         8      0   100%
+apps/events/__init__.py                            0      0   100%
+apps/events/apps.py                                4      0   100%
+apps/events/management/__init__.py                 0      0   100%
+apps/events/management/commands/__init__.py        0      0   100%
+apps/events/management/commands/seed_demo.py      20      0   100%
+apps/events/models.py                             31      0   100%
+apps/events/permissions.py                         0      0   100%
+apps/events/selectors.py                          30      0   100%
+apps/events/serializers.py                        44      0   100%
+apps/events/services.py                           51      4    92%   55-56, 81-82
+apps/events/urls.py                                4      0   100%
+apps/events/views.py                              54      0   100%
+----------------------------------------------------------------------------
+TOTAL                                            582     13    98%
+======================= 152 passed in 110.93s (0:01:50) ========================

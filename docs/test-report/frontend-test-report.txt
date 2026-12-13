@@ -1,0 +1,87 @@
+
+> frontend@0.0.0 test:coverage
+> vitest run --coverage
+
+
+ RUN  v4.1.12 <project-root>/frontend
+      Coverage enabled with v8
+
+ ✓ src/api/__tests__/client.test.ts (3 tests) 273ms
+ ✓ src/components/__tests__/Routes.test.tsx (3 tests) 452ms
+ ✓ src/components/__tests__/EventsFlow.test.tsx (5 tests) 1694ms
+     ✓ enables Book button for active event with seats  606ms
+     ✓ enforces quantity bounds, updates live total, and submits booking  660ms
+ ✓ src/pages/__tests__/MyBookingsPage.test.tsx (2 tests) 1957ms
+     ✓ shows Cancel button only on cancellable bookings and filters by status tabs  1207ms
+     ✓ cancels booking after confirmation and refreshes list  728ms
+ ✓ src/utils/__tests__/utils.test.ts (6 tests) 27ms
+ ✓ src/pages/__tests__/EventsPage.test.tsx (1 test) 3007ms
+     ✓ loads events, calls /events/search on filter changes, and resets on clear  2989ms
+ ✓ src/pages/__tests__/AuthPages.test.tsx (5 tests) 3581ms
+     ✓ shows client-side validation errors for empty or invalid fields  1180ms
+     ✓ logs in and redirects to dashboard on valid credentials  847ms
+     ✓ displays backend error message inline on failed login  460ms
+     ✓ validates short password client-side and auto-logins on success  711ms
+     ✓ shows backend duplicate email error inline  364ms
+ ✓ src/pages/__tests__/AdminPage.test.tsx (3 tests) 3859ms
+     ✓ validates create event form and displays duplicate event_code error under field  2929ms
+     ✓ shows 409 active bookings error toast when deleting protected event  470ms
+     ✓ supports adding seats to an event  441ms
+
+ Test Files  8 passed (8)
+      Tests  28 passed (28)
+   Start at  14:56:17
+   Duration  10.40s (transform 2.42s, setup 8.63s, import 10.81s, tests 14.85s, environment 20.40s)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   82.41 |    72.15 |   76.92 |   82.94 |                   
+ src               |       0 |      100 |       0 |       0 |                   
+  App.tsx          |       0 |      100 |       0 |       0 | 15                
+ src/api           |   87.17 |    81.48 |      88 |   87.17 |                   
+  auth.ts          |   66.66 |      100 |   66.66 |   66.66 | 15-16             
+  bookings.ts      |     100 |      100 |     100 |     100 |                   
+  client.ts        |   94.11 |       80 |     100 |   94.11 | 17,30,73          
+  events.ts        |   66.66 |      100 |      75 |   66.66 | 18-19,24-29       
+ src/components    |   75.56 |    71.87 |   66.66 |   76.82 |                   
+  ...eatsModal.tsx |   88.46 |     87.5 |     100 |      88 | 35-36,47          
+  AdminRoute.tsx   |   88.88 |     87.5 |     100 |   88.88 | 17                
+  BookingCard.tsx  |     100 |      100 |     100 |     100 |                   
+  BookingModal.tsx |   83.87 |       75 |    62.5 |   88.46 | 97-99             
+  Button.tsx       |     100 |      100 |     100 |     100 |                   
+  ...irmDialog.tsx |     100 |      100 |     100 |     100 |                   
+  EmptyState.tsx   |       0 |        0 |       0 |       0 | 11                
+  EventCard.tsx    |     100 |    88.88 |     100 |     100 | 64-67             
+  ...FormModal.tsx |      70 |       50 |    62.5 |      70 | 59,100-110        
+  Input.tsx        |     100 |      100 |     100 |     100 |                   
+  Modal.tsx        |      60 |    36.36 |     100 |   59.37 | 28-29,33-44,64    
+  Navbar.tsx       |   46.66 |    66.66 |      25 |      50 | 21-23,79-102      
+  ...ctedRoute.tsx |      80 |       50 |     100 |      80 | 13                
+  ...chFilters.tsx |   56.25 |    66.66 |   41.66 |   57.14 | 53-84,98-125      
+  Select.tsx       |     100 |    71.42 |     100 |     100 | 27-39             
+  Spinner.tsx      |     100 |      100 |     100 |     100 |                   
+ src/context       |      88 |      100 |    87.5 |   86.95 |                   
+  AuthContext.tsx  |    87.5 |      100 |    87.5 |   86.36 | 20-22             
+  ...ntextValue.ts |     100 |      100 |     100 |     100 |                   
+ src/hooks         |   82.94 |    67.21 |   87.87 |   83.05 |                   
+  useAuth.ts       |      75 |       50 |     100 |      75 | 8                 
+  useBookings.ts   |   90.47 |    33.33 |    87.5 |      90 | 36-37             
+  useDebounce.ts   |     100 |      100 |     100 |     100 |                   
+  useEventForm.ts  |   76.71 |    70.27 |   81.81 |   76.56 | ...24,127-130,145 
+  useEvents.ts     |   91.66 |    73.33 |   88.88 |    91.3 | 52-53             
+ src/pages         |   84.75 |    69.33 |      74 |   85.25 |                   
+  AdminPage.tsx    |   69.23 |    69.23 |   58.82 |   70.27 | ...47,207-227,235 
+  EventsPage.tsx   |    87.5 |    53.33 |      75 |   86.66 | 97,114            
+  LoginPage.tsx    |   97.14 |    91.66 |     100 |   97.05 | 24                
+  ...kingsPage.tsx |   90.62 |    66.66 |   91.66 |    93.1 | 54,147            
+  NotFoundPage.tsx |       0 |      100 |       0 |       0 | 6                 
+  RegisterPage.tsx |   85.36 |    71.42 |   71.42 |      85 | ...2,34,37,97-105 
+ src/types         |       0 |        0 |       0 |       0 |                   
+  index.ts         |       0 |        0 |       0 |       0 |                   
+ src/utils         |   95.83 |    81.48 |     100 |   95.65 |                   
+  ...atCurrency.ts |     100 |      100 |     100 |     100 |                   
+  ...atDateTime.ts |     100 |      100 |     100 |     100 |                   
+  ...rorMessage.ts |   92.85 |    76.19 |     100 |    92.3 | 18                
+-------------------|---------|----------|---------|---------|-------------------
