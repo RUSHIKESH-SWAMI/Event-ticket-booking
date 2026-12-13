@@ -249,3 +249,123 @@ def test_retrieve_event_requires_authentication(
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert response.json()["error"]["code"] == "not_authenticated"
+
+
+@pytest.mark.django_db
+def test_update_event_as_admin_saves_changes(
+    admin_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """PUT /api/events/:id by admin updates fields and returns 200."""
+    payload = _valid_event_payload(
+        event_code="updated-01",
+        name="Updated Gala",
+        venue="New Stadium",
+        category=Event.Category.SPORTS,
+        ticket_price="120.00",
+        seats_available=500,
+    )
+
+    response = admin_client.put(f"{EVENTS_URL}/{upcoming_event.id}", payload, format="json")
+
+    assert response.status_code == status.HTTP_200_OK
+    body = response.json()
+    assert body["event_code"] == "UPDATED-01"
+    assert body["name"] == "Updated Gala"
+    assert body["seats_available"] == 500
+
+    upcoming_event.refresh_from_db()
+    assert upcoming_event.event_code == "UPDATED-01"
+    assert upcoming_event.name == "Updated Gala"
+    assert upcoming_event.venue == "New Stadium"
+    assert upcoming_event.seats_available == 500
+
+
+@pytest.mark.django_db
+def test_update_event_keeping_own_code_is_allowed(
+    admin_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """Updating an event while keeping its own code (any casing) succeeds."""
+    payload = _valid_event_payload(
+        event_code=upcoming_event.event_code.lower(),
+        name="Renamed Event",
+    )
+
+    response = admin_client.put(f"{EVENTS_URL}/{upcoming_event.id}", payload, format="json")
+
+    assert response.status_code == status.HTTP_200_OK
+    upcoming_event.refresh_from_db()
+    assert upcoming_event.name == "Renamed Event"
+    assert upcoming_event.event_code == upcoming_event.event_code
+
+
+@pytest.mark.django_db
+def test_update_event_to_other_events_code_returns_409_and_leaves_unchanged(
+    admin_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """Updating event_code to another event's code is rejected and leaves DB untouched."""
+    other = EventFactory(event_code="TAKEN-99")
+    original_code = upcoming_event.event_code
+    original_name = upcoming_event.name
+
+    response = admin_client.put(
+        f"{EVENTS_URL}/{upcoming_event.id}",
+        _valid_event_payload(event_code=f" {other.event_code.lower()} ", name="Should Not Save"),
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_409_CONFLICT
+    assert response.json()["error"]["code"] == "duplicate_event_code"
+    upcoming_event.refresh_from_db()
+    assert upcoming_event.event_code == original_code
+    assert upcoming_event.name == original_name
+
+
+@pytest.mark.django_db
+def test_update_event_as_normal_user_returns_403(
+    auth_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """Normal users cannot update events and leave DB unchanged."""
+    original_name = upcoming_event.name
+
+    response = auth_client.put(
+        f"{EVENTS_URL}/{upcoming_event.id}",
+        _valid_event_payload(name="Hijacked"),
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert response.json()["error"]["code"] == "permission_denied"
+    upcoming_event.refresh_from_db()
+    assert upcoming_event.name == original_name
+
+
+@pytest.mark.django_db
+def test_update_missing_event_returns_404(admin_client: APIClient) -> None:
+    """PUT /api/events/:id for missing event returns 404."""
+    response = admin_client.put(f"{EVENTS_URL}/999999", _valid_event_payload(), format="json")
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.json()["error"]["code"] == "not_found"
+
+
+@pytest.mark.django_db
+def test_update_event_validates_past_date_and_invalid_fields(
+    admin_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """PUT /api/events/:id applies the same field and future-date validations as create."""
+    past = (timezone.now() - timedelta(hours=1)).isoformat()
+
+    response = admin_client.put(
+        f"{EVENTS_URL}/{upcoming_event.id}",
+        _valid_event_payload(date_time=past),
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.json()["error"]["code"] == "validation_error"
+    assert "date_time" in response.json()["error"]["details"]
