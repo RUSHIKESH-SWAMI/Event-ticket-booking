@@ -43,3 +43,11 @@ class LoginView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class MeView(APIView):
+    """Protected endpoint returning the authenticated user's profile."""
+
+    def get(self, request: Request) -> Response:
+        """Return the current authenticated user."""
+        return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
