@@ -1,6 +1,7 @@
 """API integration tests for events endpoints."""
 
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from django.utils import timezone
@@ -11,6 +12,7 @@ from apps.events.models import Event
 from apps.events.tests.factories import EventFactory
 
 EVENTS_URL = "/api/events"
+EVENTS_SEARCH_URL = "/api/events/search"
 
 
 def _valid_event_payload(**overrides: object) -> dict[str, object]:
@@ -403,3 +405,130 @@ def test_delete_missing_event_returns_404(admin_client: APIClient) -> None:
 
     assert response.status_code == status.HTTP_404_NOT_FOUND
     assert response.json()["error"]["code"] == "not_found"
+
+
+@pytest.mark.django_db
+def test_search_events_individual_and_combined_filters(
+    auth_client: APIClient,
+    past_event: Event,
+) -> None:
+    """GET /api/events/search supports each filter individually, combined, and excludes past."""
+    now = timezone.now()
+    # Make sure past_event shares a searchable word to prove past events never appear.
+    past_event.name = "Rock Past Concert"
+    past_event.save()
+
+    rock_day5 = EventFactory(
+        event_code="SRC-1",
+        name="Indie Rock Festival",
+        venue="Madison Square Garden",
+        category=Event.Category.CONCERT,
+        date_time=now + timedelta(days=5),
+        ticket_price=Decimal("50.00"),
+    )
+    jazz_day10 = EventFactory(
+        event_code="SRC-2",
+        name="Midnight Jazz Gala",
+        venue="Blue Note Club",
+        category=Event.Category.CONCERT,
+        date_time=now + timedelta(days=10),
+        ticket_price=Decimal("100.00"),
+    )
+    tech_day15 = EventFactory(
+        event_code="SRC-3",
+        name="PyCon Summit",
+        venue="Metro Convention Hall",
+        category=Event.Category.CONFERENCE,
+        date_time=now + timedelta(days=15),
+        ticket_price=Decimal("150.00"),
+    )
+
+    # 1. No filters -> all upcoming ordered ascending, excluding past
+    no_filter = auth_client.get(EVENTS_SEARCH_URL)
+    assert no_filter.status_code == status.HTTP_200_OK
+    assert [e["id"] for e in no_filter.json()] == [rock_day5.id, jazz_day10.id, tech_day15.id]
+
+    # 2. name partial + case-insensitive (also proves past_event is excluded)
+    by_name = auth_client.get(EVENTS_SEARCH_URL, {"name": "rock"})
+    assert by_name.status_code == status.HTTP_200_OK
+    assert [e["id"] for e in by_name.json()] == [rock_day5.id]
+
+    # 3. venue partial + case-insensitive
+    by_venue = auth_client.get(EVENTS_SEARCH_URL, {"venue": "blue note"})
+    assert by_venue.status_code == status.HTTP_200_OK
+    assert [e["id"] for e in by_venue.json()] == [jazz_day10.id]
+
+    # 4. category exact choice
+    by_cat = auth_client.get(EVENTS_SEARCH_URL, {"category": Event.Category.CONFERENCE})
+    assert by_cat.status_code == status.HTTP_200_OK
+    assert [e["id"] for e in by_cat.json()] == [tech_day15.id]
+
+    # 5. date_from & date_to inclusive boundaries
+    d5 = (now + timedelta(days=5)).date().isoformat()
+    d10 = (now + timedelta(days=10)).date().isoformat()
+    by_date_from = auth_client.get(EVENTS_SEARCH_URL, {"date_from": d10})
+    assert [e["id"] for e in by_date_from.json()] == [jazz_day10.id, tech_day15.id]
+
+    by_date_to = auth_client.get(EVENTS_SEARCH_URL, {"date_to": d5})
+    assert [e["id"] for e in by_date_to.json()] == [rock_day5.id]
+
+    by_date_range = auth_client.get(EVENTS_SEARCH_URL, {"date_from": d5, "date_to": d10})
+    assert [e["id"] for e in by_date_range.json()] == [rock_day5.id, jazz_day10.id]
+
+    # 6. min_price & max_price inclusive boundaries
+    by_min_price = auth_client.get(EVENTS_SEARCH_URL, {"min_price": "100.00"})
+    assert [e["id"] for e in by_min_price.json()] == [jazz_day10.id, tech_day15.id]
+
+    by_max_price = auth_client.get(EVENTS_SEARCH_URL, {"max_price": "50.00"})
+    assert [e["id"] for e in by_max_price.json()] == [rock_day5.id]
+
+    by_price_range = auth_client.get(
+        EVENTS_SEARCH_URL, {"min_price": "50.00", "max_price": "100.00"}
+    )
+    assert [e["id"] for e in by_price_range.json()] == [rock_day5.id, jazz_day10.id]
+
+    # 7. combined filters (AND)
+    combined = auth_client.get(
+        EVENTS_SEARCH_URL,
+        {
+            "category": Event.Category.CONCERT,
+            "venue": "square",
+            "min_price": "40",
+            "max_price": "60",
+        },
+    )
+    assert combined.status_code == status.HTTP_200_OK
+    assert [e["id"] for e in combined.json()] == [rock_day5.id]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "query_params",
+    [
+        {"date_from": "not-a-date"},
+        {"date_to": "2026-99-99"},
+        {"min_price": "abc"},
+        {"max_price": "-10"},
+        {"category": "invalid_category"},
+        {"date_from": "2026-12-20", "date_to": "2026-12-10"},
+        {"min_price": "100", "max_price": "50"},
+    ],
+)
+def test_search_events_invalid_query_params_return_400(
+    auth_client: APIClient,
+    query_params: dict[str, str],
+) -> None:
+    """Invalid search query parameters or inverted ranges return 400 validation_error."""
+    response = auth_client.get(EVENTS_SEARCH_URL, query_params)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.json()["error"]["code"] == "validation_error"
+
+
+@pytest.mark.django_db
+def test_search_events_requires_authentication(api_client: APIClient) -> None:
+    """Unauthenticated GET /api/events/search returns 401."""
+    response = api_client.get(EVENTS_SEARCH_URL)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert response.json()["error"]["code"] == "not_authenticated"
