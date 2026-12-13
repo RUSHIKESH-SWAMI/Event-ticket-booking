@@ -211,3 +211,41 @@ def test_list_events_requires_authentication(api_client: APIClient) -> None:
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert response.json()["error"]["code"] == "not_authenticated"
+
+
+@pytest.mark.django_db
+def test_retrieve_event_returns_200_for_authenticated_user(
+    auth_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """GET /api/events/:id returns event details for any authenticated user."""
+    response = auth_client.get(f"{EVENTS_URL}/{upcoming_event.id}")
+
+    assert response.status_code == status.HTTP_200_OK
+    body = response.json()
+    assert body["id"] == upcoming_event.id
+    assert body["event_code"] == upcoming_event.event_code
+    assert body["name"] == upcoming_event.name
+    assert body["has_started"] is False
+    assert body["is_sold_out"] is False
+
+
+@pytest.mark.django_db
+def test_retrieve_missing_event_returns_404(auth_client: APIClient) -> None:
+    """GET /api/events/:id for nonexistent id returns 404 in standard error format."""
+    response = auth_client.get(f"{EVENTS_URL}/999999")
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.json()["error"]["code"] == "not_found"
+
+
+@pytest.mark.django_db
+def test_retrieve_event_requires_authentication(
+    api_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """Unauthenticated GET /api/events/:id returns 401."""
+    response = api_client.get(f"{EVENTS_URL}/{upcoming_event.id}")
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert response.json()["error"]["code"] == "not_authenticated"
