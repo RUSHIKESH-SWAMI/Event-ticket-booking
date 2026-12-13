@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 
 from apps.bookings.selectors import list_user_bookings
 from apps.bookings.serializers import BookEventInputSerializer, BookingSerializer
-from apps.bookings.services import book_tickets
+from apps.bookings.services import book_tickets, cancel_booking
 
 
 class BookEventView(APIView):
@@ -37,3 +37,14 @@ class MyBookingsView(APIView):
         """Return own bookings ordered newest first."""
         bookings = list_user_bookings(user=request.user)
         return Response(BookingSerializer(bookings, many=True).data, status=status.HTTP_200_OK)
+
+
+class CancelBookingView(APIView):
+    """Endpoint for a booking owner to cancel an upcoming booking."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request: Request, booking_id: int) -> Response:
+        """Cancel the booking and restore seats atomically."""
+        booking = cancel_booking(user=request.user, booking_id=booking_id)
+        return Response(BookingSerializer(booking).data, status=status.HTTP_200_OK)

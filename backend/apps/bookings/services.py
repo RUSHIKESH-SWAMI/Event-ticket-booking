@@ -2,6 +2,7 @@
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.utils import timezone
 
 from apps.bookings.models import Booking
 from apps.common.exceptions import BadRequestError, NotFoundError
@@ -41,3 +42,35 @@ def book_tickets(*, user: User, event_id: int, tickets: int) -> Booking:
             total_price=total_price,
             status=Booking.Status.CONFIRMED,
         )
+
+
+def cancel_booking(*, user: User, booking_id: int) -> Booking:
+    """Atomically cancel an owner's booking before event start and restore seats."""
+    with transaction.atomic():
+        # Filter by user so another user's booking returns 404 without leaking existence.
+        booking = Booking.objects.select_for_update().filter(pk=booking_id, user=user).first()
+        if booking is None:
+            raise NotFoundError(f"Booking with id {booking_id} was not found.")
+
+        event = Event.objects.select_for_update().get(pk=booking.event_id)
+
+        if booking.status == Booking.Status.CANCELLED:
+            raise BadRequestError(
+                "Booking is already cancelled.",
+                code="already_cancelled",
+            )
+
+        if event.has_started:
+            raise BadRequestError(
+                "Cannot cancel a booking after the event has started.",
+                code="event_already_started",
+            )
+
+        booking.status = Booking.Status.CANCELLED
+        booking.cancelled_at = timezone.now()
+        booking.save(update_fields=["status", "cancelled_at"])
+
+        event.seats_available += booking.tickets
+        event.save(update_fields=["seats_available", "updated_at"])
+        booking.event = event
+        return booking
