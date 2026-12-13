@@ -8,6 +8,8 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from apps.bookings.models import Booking
+from apps.bookings.tests.factories import BookingFactory
 from apps.events.models import Event
 from apps.events.tests.factories import EventFactory
 
@@ -641,3 +643,35 @@ def test_add_seats_invalid_values_return_400_and_leave_unchanged(
 
     upcoming_event.refresh_from_db()
     assert upcoming_event.seats_available == initial_seats
+
+
+@pytest.mark.django_db
+def test_delete_event_with_confirmed_booking_returns_409_and_keeps_event(
+    admin_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """Deleting an event that has confirmed bookings returns 409 and keeps the event."""
+    BookingFactory(event=upcoming_event, status=Booking.Status.CONFIRMED)
+
+    response = admin_client.delete(f"{EVENTS_URL}/{upcoming_event.id}")
+
+    assert response.status_code == status.HTTP_409_CONFLICT
+    body = response.json()
+    assert body["error"]["code"] == "event_has_active_bookings"
+    assert "active bookings" in body["error"]["message"].lower()
+    assert Event.objects.filter(id=upcoming_event.id).exists() is True
+
+
+@pytest.mark.django_db
+def test_delete_event_with_only_cancelled_bookings_returns_204(
+    admin_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """Events with only cancelled bookings can be deleted (removing cancelled bookings)."""
+    cancelled = BookingFactory(event=upcoming_event, status=Booking.Status.CANCELLED)
+
+    response = admin_client.delete(f"{EVENTS_URL}/{upcoming_event.id}")
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert Event.objects.filter(id=upcoming_event.id).exists() is False
+    assert Booking.objects.filter(id=cancelled.id).exists() is False
