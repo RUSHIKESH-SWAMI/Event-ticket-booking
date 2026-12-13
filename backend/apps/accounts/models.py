@@ -12,10 +12,10 @@ class UserManager(BaseUserManager):
         self, email: str, password: str | None = None, **extra_fields: object
     ) -> "User":
         """Create and persist a regular user with a lowercased email."""
-        if not email:
+        if not email or not str(email).strip():
             raise ValueError("The Email field must be set.")
         # Lowercase the full address so auth and uniqueness remain case-insensitive.
-        normalized_email = self.normalize_email(email).lower()
+        normalized_email = self.normalize_email(email.strip()).lower()
         extra_fields.setdefault("role", self.model.Role.USER)
         user = self.model(email=normalized_email, **extra_fields)
         user.set_password(password)
