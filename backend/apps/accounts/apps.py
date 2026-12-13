@@ -1,0 +1,10 @@
+"""App configuration for the accounts app."""
+
+from django.apps import AppConfig
+
+
+class AccountsConfig(AppConfig):
+    """Configuration for user accounts and authentication."""
+
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "apps.accounts"
