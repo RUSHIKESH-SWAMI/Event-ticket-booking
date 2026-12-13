@@ -174,3 +174,40 @@ def test_create_event_duplicate_code_returns_409(
     assert body["error"]["code"] == "duplicate_event_code"
     assert "event_code" in body["error"]["details"]
     assert Event.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_list_upcoming_events_excludes_past_and_orders_ascending(
+    auth_client: APIClient,
+    past_event: Event,
+    sold_out_event: Event,
+) -> None:
+    """GET /api/events returns only future events sorted by date_time asc for logged-in users."""
+    now = timezone.now()
+    later = EventFactory(date_time=now + timedelta(days=20), event_code="LATER-01")
+    sooner = EventFactory(date_time=now + timedelta(days=2), event_code="SOON-01")
+
+    response = auth_client.get(EVENTS_URL)
+
+    assert response.status_code == status.HTTP_200_OK
+    body = response.json()
+    returned_ids = [item["id"] for item in body]
+    assert past_event.id not in returned_ids
+    assert returned_ids == [sooner.id, sold_out_event.id, later.id]
+
+    sold_out_item = next(item for item in body if item["id"] == sold_out_event.id)
+    assert sold_out_item["has_started"] is False
+    assert sold_out_item["is_sold_out"] is True
+
+    sooner_item = body[0]
+    assert sooner_item["has_started"] is False
+    assert sooner_item["is_sold_out"] is False
+
+
+@pytest.mark.django_db
+def test_list_events_requires_authentication(api_client: APIClient) -> None:
+    """Unauthenticated GET /api/events returns 401."""
+    response = api_client.get(EVENTS_URL)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert response.json()["error"]["code"] == "not_authenticated"
