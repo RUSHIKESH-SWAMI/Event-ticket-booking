@@ -6,6 +6,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.bookings.selectors import list_user_bookings
 from apps.bookings.serializers import BookEventInputSerializer, BookingSerializer
 from apps.bookings.services import book_tickets
 
@@ -25,3 +26,14 @@ class BookEventView(APIView):
             tickets=serializer.validated_data["tickets"],
         )
         return Response(BookingSerializer(booking).data, status=status.HTTP_201_CREATED)
+
+
+class MyBookingsView(APIView):
+    """Endpoint returning the authenticated user's booking history."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        """Return own bookings ordered newest first."""
+        bookings = list_user_bookings(user=request.user)
+        return Response(BookingSerializer(bookings, many=True).data, status=status.HTTP_200_OK)
