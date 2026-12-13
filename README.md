@@ -44,7 +44,23 @@ Fill in the variables in `.env`:
 
 ### Backend
 
-_To be completed._
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+python manage.py migrate
+python manage.py runserver
+```
+
+#### Creating an Admin User
+
+Public registration always creates standard `user` accounts. Create an admin user via Django's `createsuperuser` command, which sets `role="admin"`, `is_staff=True`, and `is_superuser=True`:
+
+```bash
+cd backend
+.venv/bin/python manage.py createsuperuser
+```
 
 ### Frontend
 
@@ -52,11 +68,100 @@ _To be completed._
 
 ## Running Tests
 
-_To be completed._
+Tests run against local PostgreSQL via `pytest-django`:
+
+```bash
+cd backend
+.venv/bin/pytest --cov=apps --cov-report=term-missing
+.venv/bin/ruff check .
+.venv/bin/ruff format --check .
+```
 
 ## API Endpoints
 
-_To be completed._
+All API errors follow a consistent JSON envelope:
+
+```json
+{
+  "error": {
+    "code": "<machine_readable_code>",
+    "message": "<human readable>",
+    "details": {}
+  }
+}
+```
+
+### Health Check
+
+- **`GET /api/health`** _(Public)_
+  - **Response `200 OK`:**
+    ```json
+    {
+      "status": "ok"
+    }
+    ```
+
+### Authentication
+
+- **`POST /api/auth/register`** _(Public)_
+  - **Request:**
+    ```json
+    {
+      "email": "alice@example.com",
+      "password": "StrongPassword123!",
+      "first_name": "Alice",
+      "last_name": "Smith"
+    }
+    ```
+    (`first_name` and `last_name` are optional; any `role` field sent by the client is ignored.)
+  - **Response `201 Created`:**
+    ```json
+    {
+      "id": 1,
+      "email": "alice@example.com",
+      "first_name": "Alice",
+      "last_name": "Smith",
+      "role": "user"
+    }
+    ```
+  - **Errors:** `400 Bad Request` (`validation_error` for invalid email, missing fields, or weak password), `409 Conflict` (`email_already_exists` for duplicate email, case-insensitive).
+
+- **`POST /api/auth/login`** _(Public)_
+  - **Request:**
+    ```json
+    {
+      "email": "alice@example.com",
+      "password": "StrongPassword123!"
+    }
+    ```
+  - **Response `200 OK`:**
+    ```json
+    {
+      "access": "<jwt-access-token>",
+      "refresh": "<jwt-refresh-token>",
+      "user": {
+        "id": 1,
+        "email": "alice@example.com",
+        "first_name": "Alice",
+        "last_name": "Smith",
+        "role": "user"
+      }
+    }
+    ```
+  - **Errors:** `400 Bad Request` (`validation_error`), `401 Unauthorized` (`invalid_credentials` with generic message `"Invalid email or password."`).
+
+- **`GET /api/auth/me`** _(Protected: `Authorization: Bearer <access_token>`)_
+  - **Response `200 OK`:**
+    ```json
+    {
+      "id": 1,
+      "email": "alice@example.com",
+      "first_name": "Alice",
+      "last_name": "Smith",
+      "role": "user"
+    }
+    ```
+  - **Errors:** `401 Unauthorized` (`not_authenticated` or `token_not_valid`).
 
 ## Business Rules
 
