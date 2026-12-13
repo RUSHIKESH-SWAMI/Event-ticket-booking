@@ -59,7 +59,7 @@ def test_register_allows_optional_first_and_last_name(api_client: APIClient) -> 
 
 @pytest.mark.django_db
 def test_register_duplicate_email_case_insensitive_returns_409(api_client: APIClient) -> None:
-    """Registering with an existing email in different casing returns 409 in standard error format."""
+    """Duplicate email (case-insensitive) returns 409 in standard error format."""
     UserFactory(email="a@x.com")
 
     response = api_client.post(
