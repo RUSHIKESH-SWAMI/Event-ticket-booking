@@ -10,7 +10,25 @@ _To be completed._
 
 ## Architecture & Folder Structure
 
-_To be completed._
+```text
+event-ticket-booking/
+├── backend/
+│   ├── config/          # Django settings, root URLs, health check
+│   └── apps/
+│       ├── common/      # Shared exceptions, IsAdmin, StrictPositiveIntegerField
+│       ├── accounts/    # Custom User model, register/login/refresh/me
+│       ├── events/      # Event CRUD, search, add-seats, seed_demo command
+│       └── bookings/    # Booking model, atomic book/cancel, my-bookings
+└── frontend/
+    └── src/
+        ├── api/         # Axios client (JWT refresh) & resource modules
+        ├── types/       # TypeScript interfaces matching API contracts
+        ├── context/     # AuthContext (session state & auto-login)
+        ├── hooks/       # useEvents, useDebounce
+        ├── components/  # Reusable UI, EventCard, SearchFilters, BookingModal
+        ├── pages/       # Login, Register, Events, MyBookings, Admin, NotFound
+        └── utils/       # INR currency, date formatting, error extraction
+```
 
 ## Setup (Backend / Frontend / Database)
 
@@ -62,9 +80,30 @@ cd backend
 .venv/bin/python manage.py createsuperuser
 ```
 
+#### Seeding Demo Data
+
+Populate demo accounts and 12 upcoming events across all 4 categories (idempotent):
+
+```bash
+cd backend
+.venv/bin/python manage.py seed_demo
+```
+
+Demo credentials created by `seed_demo`:
+- **Admin:** `admin@demo.com` / `Admin@12345`
+- **User:** `user@demo.com` / `User@12345`
+
 ### Frontend
 
-_To be completed._
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Frontend `.env` variables:
+- `VITE_API_URL`: backend API base URL (default `http://localhost:8000/api`)
 
 ## Running Tests
 
@@ -294,6 +333,7 @@ All API errors follow a consistent JSON envelope:
 - **Search Scope:** `GET /api/events/search` only returns upcoming events (`date_time > now`), never past events.
 - **Cross-User Cancel Privacy:** Attempting to cancel another user's booking returns `404 Not Found` rather than `403` so booking IDs of other users are not revealed.
 - **Deleting Events with Bookings:** Deleting an event with any `confirmed` booking returns `409 Conflict` (`"Event has active bookings."`). Events with only `cancelled` bookings can be deleted (their cancelled booking rows are removed first).
+- **Frontend Session Storage:** JWT access/refresh tokens and user profile are stored in `localStorage` so sessions persist across page reloads, with automatic single-flight access token refresh on `401` responses.
 
 ## Screenshots
 
