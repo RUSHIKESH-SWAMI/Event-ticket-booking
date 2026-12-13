@@ -58,6 +58,16 @@ export interface EventSearchParams {
   max_price?: string;
 }
 
+export interface EventPayload {
+  event_code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  date_time: string;
+  ticket_price: string;
+  seats_available: number;
+}
+
 export type BookingStatus = 'confirmed' | 'cancelled';
 
 export interface EventSummary {
