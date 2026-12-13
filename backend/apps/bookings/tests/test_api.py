@@ -274,3 +274,110 @@ def test_my_bookings_requires_authentication(api_client: APIClient) -> None:
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert response.json()["error"]["code"] == "not_authenticated"
+
+
+@pytest.mark.django_db
+def test_cancel_booking_owner_returns_200_and_restores_seats(
+    auth_client: APIClient,
+    user: User,
+) -> None:
+    """POST /api/bookings/:id/cancel marks booking cancelled and returns seats."""
+    event = EventFactory(seats_available=10)
+    booking = BookingFactory(user=user, event=event, tickets=4)
+
+    response = auth_client.post(f"/api/bookings/{booking.id}/cancel")
+
+    assert response.status_code == status.HTTP_200_OK
+    body = response.json()
+    assert body["status"] == Booking.Status.CANCELLED
+    assert body["cancelled_at"] is not None
+    assert body["can_cancel"] is False
+
+    booking.refresh_from_db()
+    event.refresh_from_db()
+    assert booking.status == Booking.Status.CANCELLED
+    assert booking.cancelled_at is not None
+    assert event.seats_available == 14
+
+
+@pytest.mark.django_db
+def test_cancel_booking_twice_returns_400_without_double_refunding_seats(
+    auth_client: APIClient,
+    user: User,
+) -> None:
+    """Cancelling an already-cancelled booking returns 400 and does not add seats again."""
+    event = EventFactory(seats_available=10)
+    booking = BookingFactory(user=user, event=event, tickets=3)
+
+    first = auth_client.post(f"/api/bookings/{booking.id}/cancel")
+    assert first.status_code == status.HTTP_200_OK
+
+    second = auth_client.post(f"/api/bookings/{booking.id}/cancel")
+    assert second.status_code == status.HTTP_400_BAD_REQUEST
+    assert second.json()["error"]["code"] == "already_cancelled"
+
+    event.refresh_from_db()
+    assert event.seats_available == 13
+
+
+@pytest.mark.django_db
+def test_cancel_other_users_booking_returns_404_and_leaves_unchanged(
+    auth_client: APIClient,
+) -> None:
+    """Cancelling another user's booking returns 404 to avoid revealing its existence."""
+    other_user = UserFactory()
+    event = EventFactory(seats_available=10)
+    booking = BookingFactory(user=other_user, event=event, tickets=2)
+
+    response = auth_client.post(f"/api/bookings/{booking.id}/cancel")
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.json()["error"]["code"] == "not_found"
+    booking.refresh_from_db()
+    event.refresh_from_db()
+    assert booking.status == Booking.Status.CONFIRMED
+    assert event.seats_available == 10
+
+
+@pytest.mark.django_db
+def test_cancel_booking_after_event_started_returns_400_and_leaves_unchanged(
+    auth_client: APIClient,
+    user: User,
+    past_event: Event,
+) -> None:
+    """Cannot cancel a booking once the event has started."""
+    initial_seats = past_event.seats_available
+    booking = BookingFactory(user=user, event=past_event, tickets=2)
+
+    response = auth_client.post(f"/api/bookings/{booking.id}/cancel")
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.json()["error"]["code"] == "event_already_started"
+    booking.refresh_from_db()
+    past_event.refresh_from_db()
+    assert booking.status == Booking.Status.CONFIRMED
+    assert past_event.seats_available == initial_seats
+
+
+@pytest.mark.django_db
+def test_cancel_nonexistent_booking_returns_404(auth_client: APIClient) -> None:
+    """Cancelling a nonexistent booking returns 404."""
+    response = auth_client.post("/api/bookings/999999/cancel")
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.json()["error"]["code"] == "not_found"
+
+
+@pytest.mark.django_db
+def test_cancel_booking_requires_authentication(
+    api_client: APIClient,
+    user: User,
+    upcoming_event: Event,
+) -> None:
+    """Unauthenticated POST /api/bookings/:id/cancel returns 401."""
+    booking = BookingFactory(user=user, event=upcoming_event)
+
+    response = api_client.post(f"/api/bookings/{booking.id}/cancel")
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert response.json()["error"]["code"] == "not_authenticated"
