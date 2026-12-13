@@ -1,0 +1,153 @@
+"""API integration tests for events endpoints."""
+
+from datetime import timedelta
+
+import pytest
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.test import APIClient
+
+from apps.events.models import Event
+
+EVENTS_URL = "/api/events"
+
+
+def _valid_event_payload(**overrides: object) -> dict[str, object]:
+    payload: dict[str, object] = {
+        "event_code": "  rock-2026 ",
+        "name": "Summer Rock Fest",
+        "venue": "Grand Arena",
+        "category": Event.Category.CONCERT,
+        "date_time": (timezone.now() + timedelta(days=10)).isoformat(),
+        "ticket_price": "75.50",
+        "seats_available": 250,
+    }
+    payload.update(overrides)
+    return payload
+
+
+@pytest.mark.django_db
+def test_create_event_as_admin_returns_201_and_persists(admin_client: APIClient) -> None:
+    """POST /api/events by admin creates event, normalizes code, and returns 201."""
+    payload = _valid_event_payload()
+
+    response = admin_client.post(EVENTS_URL, payload, format="json")
+
+    assert response.status_code == status.HTTP_201_CREATED
+    body = response.json()
+    assert body["event_code"] == "ROCK-2026"
+    assert body["name"] == "Summer Rock Fest"
+    assert body["venue"] == "Grand Arena"
+    assert body["category"] == Event.Category.CONCERT
+    assert body["ticket_price"] == "75.50"
+    assert body["seats_available"] == 250
+    assert body["has_started"] is False
+    assert body["is_sold_out"] is False
+
+    created = Event.objects.get(id=body["id"])
+    assert created.event_code == "ROCK-2026"
+    assert created.seats_available == 250
+
+
+@pytest.mark.django_db
+def test_create_free_event_allowed(admin_client: APIClient) -> None:
+    """Free events with ticket_price 0.00 are allowed."""
+    response = admin_client.post(
+        EVENTS_URL,
+        _valid_event_payload(event_code="FREE-01", ticket_price="0.00", seats_available=0),
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    body = response.json()
+    assert body["ticket_price"] == "0.00"
+    assert body["is_sold_out"] is True
+
+
+@pytest.mark.django_db
+def test_create_event_as_normal_user_returns_403(auth_client: APIClient) -> None:
+    """Regular users cannot create events and receive 403."""
+    response = auth_client.post(EVENTS_URL, _valid_event_payload(), format="json")
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert response.json()["error"]["code"] == "permission_denied"
+    assert Event.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_create_event_without_token_returns_401(api_client: APIClient) -> None:
+    """Unauthenticated POST /api/events returns 401."""
+    response = api_client.post(EVENTS_URL, _valid_event_payload(), format="json")
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert response.json()["error"]["code"] == "not_authenticated"
+    assert Event.objects.count() == 0
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("overrides", "expected_field"),
+    [
+        ({"event_code": ""}, "event_code"),
+        ({"event_code": "   "}, "event_code"),
+        ({"name": ""}, "name"),
+        ({"name": "   "}, "name"),
+        ({"venue": ""}, "venue"),
+        ({"venue": "   "}, "venue"),
+        ({"category": "festival"}, "category"),
+        ({"ticket_price": "-5.00"}, "ticket_price"),
+        ({"seats_available": -1}, "seats_available"),
+        ({"seats_available": 2.5}, "seats_available"),
+        ({"seats_available": 2.0}, "seats_available"),
+        ({"seats_available": "10"}, "seats_available"),
+        ({"seats_available": True}, "seats_available"),
+        ({"seats_available": None}, "seats_available"),
+    ],
+)
+def test_create_event_invalid_fields_return_400(
+    admin_client: APIClient,
+    overrides: dict[str, object],
+    expected_field: str,
+) -> None:
+    """Invalid or blank event fields return 400 validation_error."""
+    response = admin_client.post(
+        EVENTS_URL,
+        _valid_event_payload(**overrides),
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert expected_field in body["error"]["details"]
+    assert Event.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_create_event_missing_required_fields_returns_400(admin_client: APIClient) -> None:
+    """Missing required fields return 400 validation_error."""
+    response = admin_client.post(EVENTS_URL, {}, format="json")
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    for field in ("event_code", "name", "venue", "category", "date_time", "ticket_price"):
+        assert field in body["error"]["details"]
+
+
+@pytest.mark.django_db
+def test_create_event_with_past_date_returns_400(admin_client: APIClient) -> None:
+    """Creating an event in the past is rejected with 400."""
+    past = (timezone.now() - timedelta(minutes=5)).isoformat()
+    response = admin_client.post(
+        EVENTS_URL,
+        _valid_event_payload(date_time=past),
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert "date_time" in body["error"]["details"]
+    assert "future" in body["error"]["details"]["date_time"][0].lower()
+    assert Event.objects.count() == 0
