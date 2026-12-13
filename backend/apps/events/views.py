@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 from apps.common.permissions import IsAdmin
 from apps.events.selectors import get_event_by_id, list_upcoming_events
 from apps.events.serializers import EventInputSerializer, EventSerializer
-from apps.events.services import create_event
+from apps.events.services import create_event, update_event
 
 
 class EventListCreateView(APIView):
@@ -35,11 +35,23 @@ class EventListCreateView(APIView):
 
 
 class EventDetailView(APIView):
-    """Detail endpoint: authenticated users can retrieve."""
+    """Detail endpoint: authenticated users can retrieve; admins can update."""
 
-    permission_classes = [IsAuthenticated]
+    def get_permissions(self) -> list:
+        """Require IsAdmin for mutating methods."""
+        if self.request.method in ("PUT", "DELETE"):
+            return [IsAuthenticated(), IsAdmin()]
+        return [IsAuthenticated()]
 
     def get(self, request: Request, event_id: int) -> Response:
         """Return details for a single event."""
         event = get_event_by_id(event_id)
         return Response(EventSerializer(event).data, status=status.HTTP_200_OK)
+
+    def put(self, request: Request, event_id: int) -> Response:
+        """Validate input and fully update an existing event."""
+        event = get_event_by_id(event_id)
+        serializer = EventInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        updated = update_event(event, **serializer.validated_data)
+        return Response(EventSerializer(updated).data, status=status.HTTP_200_OK)

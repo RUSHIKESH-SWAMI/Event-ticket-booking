@@ -53,3 +53,30 @@ def create_event(
         )
     except IntegrityError as exc:
         raise _duplicate_event_code_error(normalized_code) from exc
+
+
+def update_event(
+    event: Event,
+    *,
+    event_code: str,
+    name: str,
+    venue: str,
+    category: str,
+    date_time: datetime,
+    ticket_price: Decimal,
+    seats_available: int,
+) -> Event:
+    """Update an existing event while enforcing unique normalized event_code."""
+    normalized_code = _normalize_and_check_unique_code(event_code, exclude_event_id=event.id)
+    event.event_code = normalized_code
+    event.name = name
+    event.venue = venue
+    event.category = category
+    event.date_time = date_time
+    event.ticket_price = ticket_price
+    event.seats_available = seats_available
+    try:
+        event.save()
+    except IntegrityError as exc:
+        raise _duplicate_event_code_error(normalized_code) from exc
+    return event
