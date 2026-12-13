@@ -3,7 +3,30 @@
 from datetime import datetime
 from decimal import Decimal
 
+from django.db import IntegrityError
+
+from apps.common.exceptions import ConflictError
 from apps.events.models import Event
+
+
+def _duplicate_event_code_error(event_code: str) -> ConflictError:
+    return ConflictError(
+        f"An event with code '{event_code}' already exists.",
+        code="duplicate_event_code",
+        details={"event_code": [f"An event with code '{event_code}' already exists."]},
+    )
+
+
+def _normalize_and_check_unique_code(
+    event_code: str, *, exclude_event_id: int | None = None
+) -> str:
+    normalized_code = event_code.strip().upper()
+    qs = Event.objects.filter(event_code=normalized_code)
+    if exclude_event_id is not None:
+        qs = qs.exclude(pk=exclude_event_id)
+    if qs.exists():
+        raise _duplicate_event_code_error(normalized_code)
+    return normalized_code
 
 
 def create_event(
@@ -16,13 +39,17 @@ def create_event(
     ticket_price: Decimal,
     seats_available: int,
 ) -> Event:
-    """Persist a new event with normalized event_code."""
-    return Event.objects.create(
-        event_code=event_code.strip().upper(),
-        name=name,
-        venue=venue,
-        category=category,
-        date_time=date_time,
-        ticket_price=ticket_price,
-        seats_available=seats_available,
-    )
+    """Persist a new event after verifying case-insensitive event_code uniqueness."""
+    normalized_code = _normalize_and_check_unique_code(event_code)
+    try:
+        return Event.objects.create(
+            event_code=normalized_code,
+            name=name,
+            venue=venue,
+            category=category,
+            date_time=date_time,
+            ticket_price=ticket_price,
+            seats_available=seats_available,
+        )
+    except IntegrityError as exc:
+        raise _duplicate_event_code_error(normalized_code) from exc
