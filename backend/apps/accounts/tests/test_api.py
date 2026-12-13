@@ -11,6 +11,7 @@ User = get_user_model()
 
 REGISTER_URL = "/api/auth/register"
 LOGIN_URL = "/api/auth/login"
+ME_URL = "/api/auth/me"
 
 
 @pytest.mark.django_db
@@ -238,3 +239,44 @@ def test_login_missing_fields_returns_400(
     body = response.json()
     assert body["error"]["code"] == "validation_error"
     assert expected_field in body["error"]["details"]
+
+
+@pytest.mark.django_db
+def test_me_requires_authentication(api_client: APIClient) -> None:
+    """GET /api/auth/me without a token returns 401 in standard error format."""
+    response = api_client.get(ME_URL)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    body = response.json()
+    assert body["error"]["code"] == "not_authenticated"
+    assert body["error"]["details"] == {}
+
+
+@pytest.mark.django_db
+def test_me_rejects_invalid_bearer_token(api_client: APIClient) -> None:
+    """GET /api/auth/me with an invalid JWT returns 401."""
+    api_client.credentials(HTTP_AUTHORIZATION="Bearer invalid.jwt.token")
+
+    response = api_client.get(ME_URL)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    body = response.json()
+    assert body["error"]["code"] == "token_not_valid"
+
+
+@pytest.mark.django_db
+def test_me_returns_current_user_with_valid_token(
+    auth_client: APIClient,
+    user: User,
+) -> None:
+    """GET /api/auth/me with valid Bearer JWT returns the authenticated user profile."""
+    response = auth_client.get(ME_URL)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == {
+        "id": user.id,
+        "email": user.email,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "role": user.role,
+    }
