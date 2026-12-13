@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from django.db import IntegrityError, transaction
 
+from apps.bookings.models import Booking
 from apps.common.exceptions import ConflictError, NotFoundError
 from apps.events.models import Event
 
@@ -83,9 +84,16 @@ def update_event(
 
 
 def delete_event(event: Event) -> None:
-    """Delete an event."""
-    # TODO: reject or handle deletion when event has existing bookings (bookings task).
-    event.delete()
+    """Delete an event unless it has active (confirmed) bookings."""
+    with transaction.atomic():
+        locked_event = Event.objects.select_for_update().get(pk=event.pk)
+        if locked_event.bookings.filter(status=Booking.Status.CONFIRMED).exists():
+            raise ConflictError(
+                "Event has active bookings.",
+                code="event_has_active_bookings",
+            )
+        locked_event.bookings.filter(status=Booking.Status.CANCELLED).delete()
+        locked_event.delete()
 
 
 def add_seats_to_event(*, event_id: int, seats: int) -> Event:
