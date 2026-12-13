@@ -1,3 +1,11 @@
 """URL routing for the bookings app."""
 
-urlpatterns: list = []
+from django.urls import path
+
+from apps.bookings.views import BookEventView
+
+app_name = "bookings"
+
+urlpatterns = [
+    path("events/<int:event_id>/book", BookEventView.as_view(), name="book-event"),
+]
