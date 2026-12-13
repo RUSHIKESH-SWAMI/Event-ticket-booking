@@ -369,3 +369,37 @@ def test_update_event_validates_past_date_and_invalid_fields(
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert response.json()["error"]["code"] == "validation_error"
     assert "date_time" in response.json()["error"]["details"]
+
+
+@pytest.mark.django_db
+def test_delete_event_as_admin_removes_event(
+    admin_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """DELETE /api/events/:id by admin deletes the event and returns 204."""
+    response = admin_client.delete(f"{EVENTS_URL}/{upcoming_event.id}")
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert Event.objects.filter(id=upcoming_event.id).exists() is False
+
+
+@pytest.mark.django_db
+def test_delete_event_as_normal_user_returns_403_and_keeps_event(
+    auth_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """Normal users cannot delete events and leave DB untouched."""
+    response = auth_client.delete(f"{EVENTS_URL}/{upcoming_event.id}")
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert response.json()["error"]["code"] == "permission_denied"
+    assert Event.objects.filter(id=upcoming_event.id).exists() is True
+
+
+@pytest.mark.django_db
+def test_delete_missing_event_returns_404(admin_client: APIClient) -> None:
+    """DELETE /api/events/:id for missing event returns 404."""
+    response = admin_client.delete(f"{EVENTS_URL}/999999")
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.json()["error"]["code"] == "not_found"
