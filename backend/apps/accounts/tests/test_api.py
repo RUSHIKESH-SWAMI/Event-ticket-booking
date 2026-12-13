@@ -12,6 +12,7 @@ User = get_user_model()
 REGISTER_URL = "/api/auth/register"
 LOGIN_URL = "/api/auth/login"
 ME_URL = "/api/auth/me"
+REFRESH_URL = "/api/auth/refresh"
 
 
 @pytest.mark.django_db
@@ -280,3 +281,29 @@ def test_me_returns_current_user_with_valid_token(
         "last_name": user.last_name,
         "role": user.role,
     }
+
+
+@pytest.mark.django_db
+def test_refresh_with_valid_token_returns_new_access_token(
+    api_client: APIClient,
+    user: User,
+) -> None:
+    """POST /api/auth/refresh with a valid refresh token returns a new access token."""
+    from rest_framework_simplejwt.tokens import RefreshToken
+
+    refresh_token = str(RefreshToken.for_user(user))
+
+    response = api_client.post(REFRESH_URL, {"refresh": refresh_token}, format="json")
+
+    assert response.status_code == status.HTTP_200_OK
+    body = response.json()
+    assert isinstance(body.get("access"), str) and body["access"]
+
+
+@pytest.mark.django_db
+def test_refresh_with_invalid_token_returns_401(api_client: APIClient) -> None:
+    """POST /api/auth/refresh with an invalid refresh token returns 401."""
+    response = api_client.post(REFRESH_URL, {"refresh": "invalid.refresh.token"}, format="json")
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert response.json()["error"]["code"] == "token_not_valid"
