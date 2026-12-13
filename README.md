@@ -235,18 +235,65 @@ All API errors follow a consistent JSON envelope:
     (`seats` must be a strict whole integer `>= 1`; floats, booleans, strings, and `<= 0` are rejected with `400`.)
   - **Response `200 OK`:** updated event object with incremented `seats_available`.
 
+### Bookings _(All Protected: `Authorization: Bearer <access_token>`)_
+
+- **`POST /api/events/:id/book`**
+  - **Request:**
+    ```json
+    {
+      "tickets": 2
+    }
+    ```
+  - **Response `201 Created`:**
+    ```json
+    {
+      "id": 1,
+      "event": {
+        "id": 1,
+        "event_code": "ROCK-2026",
+        "name": "Summer Rock Fest",
+        "venue": "Grand Arena",
+        "category": "concert",
+        "date_time": "2027-06-15T19:00:00Z",
+        "ticket_price": "75.50"
+      },
+      "tickets": 2,
+      "total_price": "151.00",
+      "status": "confirmed",
+      "booked_at": "2026-12-13T13:30:00Z",
+      "cancelled_at": null,
+      "can_cancel": true
+    }
+    ```
+  - **Errors:** `400 Bad Request` (`validation_error`, `insufficient_seats`, or `event_already_started`), `404 Not Found` (`not_found`).
+
+- **`GET /api/bookings/me`**
+  - Returns the authenticated user's bookings, newest first (`-booked_at`), including event summary and `can_cancel` (`true` only when `status == "confirmed"` and event has not started).
+  - **Response `200 OK`:** JSON array of booking objects.
+
+- **`POST /api/bookings/:id/cancel`**
+  - Cancels the owner's booking before the event starts and returns the tickets to `seats_available`.
+  - **Response `200 OK`:** updated booking object (`status: "cancelled"`, `cancelled_at` populated, `can_cancel: false`).
+  - **Errors:** `400 Bad Request` (`already_cancelled`, `event_already_started`), `404 Not Found` (`not_found`, including when booking belongs to another user).
+
 ## Business Rules
 
-- **Unique Event Code:** No two events may share an `event_code`. Codes are normalized (`strip().upper()`), and uniqueness is enforced both in the service layer (returning `409` `duplicate_event_code`) and via a database unique constraint with `IntegrityError` fallback. Updating an event to another event's code is rejected, while keeping its own code is permitted.
-- **Atomic Seat Additions:** Adding seats via `POST /api/events/:id/add-seats` executes inside `transaction.atomic()` with `select_for_update()` row locking to prevent lost updates under concurrency.
+1. **Unique Event Code:** No two events may share an `event_code`. Codes are normalized (`strip().upper()`), enforced at both the service layer (`409` `duplicate_event_code`) and database unique constraint. Updating to another event's code is rejected, while keeping its own code is permitted.
+2. **Ticket Count Validation:** `tickets` must be a strict whole integer `>= 1` and `<= seats_available`. Invalid values (including floats like `2.0`, booleans, strings, negatives, or exceeding remaining seats) are rejected with `400` and `seats_available` remains unchanged.
+3. **No Past Events:** Events whose `date_time` has already passed cannot be booked (`400` `event_already_started`).
+4. **Booking Record & Price Snapshot:** Every booking stores `user`, `event`, `tickets`, `total_price` (`event.ticket_price` at booking time × `tickets`), `booked_at`, and `status` (`confirmed` / `cancelled`). Subsequent event price updates do not affect existing bookings.
+5. **Cancellation Rules:** Only the booking's owner can cancel, and only before the event starts. Cancelling marks the booking `cancelled`, records `cancelled_at`, and returns `tickets` to `seats_available`. A booking cannot be cancelled twice.
+6. **Concurrency & Locking:** Booking, cancellation, seat additions, and event deletion run inside `transaction.atomic()` with `select_for_update()` row-level locking on the event (and booking) row so simultaneous requests cannot oversell seats or lose updates.
 
 ## Assumptions
 
 - **Event Code Normalization:** `event_code` is trimmed and uppercased (`"  rock-01 "` → `"ROCK-01"`) before uniqueness validation and persistence, so case variants are treated as identical.
 - **Future-Only Event Dates:** Creating or updating an event via the API requires `date_time` to be strictly in the future (`> now`).
 - **Free Events Allowed:** `ticket_price` allows `0.00` (`>= 0`) for free events.
-- **No Pagination:** Event list and search endpoints currently return unpaginated arrays for simplicity on the initial dashboard.
+- **No Pagination:** Event list/search and user bookings endpoints currently return unpaginated arrays for simplicity on the initial dashboard.
 - **Search Scope:** `GET /api/events/search` only returns upcoming events (`date_time > now`), never past events.
+- **Cross-User Cancel Privacy:** Attempting to cancel another user's booking returns `404 Not Found` rather than `403` so booking IDs of other users are not revealed.
+- **Deleting Events with Bookings:** Deleting an event with any `confirmed` booking returns `409 Conflict` (`"Event has active bookings."`). Events with only `cancelled` bookings can be deleted (their cancelled booking rows are removed first).
 
 ## Screenshots
 
