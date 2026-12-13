@@ -37,3 +37,10 @@ class RegisterSerializer(serializers.Serializer):
         except DjangoValidationError as exc:
             raise serializers.ValidationError({"password": list(exc.messages)}) from exc
         return attrs
+
+
+class LoginSerializer(serializers.Serializer):
+    """Validate incoming login request shape."""
+
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True)

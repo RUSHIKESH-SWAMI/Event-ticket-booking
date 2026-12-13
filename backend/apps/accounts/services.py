@@ -1,9 +1,12 @@
 """Business logic services for the accounts app."""
 
-from django.contrib.auth import get_user_model
-from django.db import IntegrityError
+from typing import Any
 
-from apps.common.exceptions import ConflictError
+from django.contrib.auth import authenticate, get_user_model
+from django.db import IntegrityError
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.common.exceptions import ConflictError, UnauthorizedError
 
 User = get_user_model()
 
@@ -38,3 +41,21 @@ def register_user(
         )
     except IntegrityError as exc:
         raise _duplicate_email_error() from exc
+
+
+def login_user(*, email: str, password: str) -> dict[str, Any]:
+    """Authenticate a user by case-insensitive email and issue JWT access/refresh tokens."""
+    normalized_email = email.strip().lower()
+    user = authenticate(username=normalized_email, password=password)
+    if user is None:
+        raise UnauthorizedError(
+            "Invalid email or password.",
+            code="invalid_credentials",
+        )
+
+    refresh = RefreshToken.for_user(user)
+    return {
+        "access": str(refresh.access_token),
+        "refresh": str(refresh),
+        "user": user,
+    }
