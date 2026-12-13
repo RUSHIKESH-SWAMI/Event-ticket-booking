@@ -80,3 +80,9 @@ def update_event(
     except IntegrityError as exc:
         raise _duplicate_event_code_error(normalized_code) from exc
     return event
+
+
+def delete_event(event: Event) -> None:
+    """Delete an event."""
+    # TODO: reject or handle deletion when event has existing bookings (bookings task).
+    event.delete()

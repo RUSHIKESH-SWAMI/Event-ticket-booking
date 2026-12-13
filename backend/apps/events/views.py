@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 from apps.common.permissions import IsAdmin
 from apps.events.selectors import get_event_by_id, list_upcoming_events
 from apps.events.serializers import EventInputSerializer, EventSerializer
-from apps.events.services import create_event, update_event
+from apps.events.services import create_event, delete_event, update_event
 
 
 class EventListCreateView(APIView):
@@ -55,3 +55,9 @@ class EventDetailView(APIView):
         serializer.is_valid(raise_exception=True)
         updated = update_event(event, **serializer.validated_data)
         return Response(EventSerializer(updated).data, status=status.HTTP_200_OK)
+
+    def delete(self, request: Request, event_id: int) -> Response:
+        """Delete an existing event."""
+        event = get_event_by_id(event_id)
+        delete_event(event)
+        return Response(status=status.HTTP_204_NO_CONTENT)
