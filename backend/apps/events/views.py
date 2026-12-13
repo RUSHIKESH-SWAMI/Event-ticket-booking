@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import IsAdmin
-from apps.events.selectors import list_upcoming_events
+from apps.events.selectors import get_event_by_id, list_upcoming_events
 from apps.events.serializers import EventInputSerializer, EventSerializer
 from apps.events.services import create_event
 
@@ -32,3 +32,14 @@ class EventListCreateView(APIView):
         serializer.is_valid(raise_exception=True)
         event = create_event(**serializer.validated_data)
         return Response(EventSerializer(event).data, status=status.HTTP_201_CREATED)
+
+
+class EventDetailView(APIView):
+    """Detail endpoint: authenticated users can retrieve."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request, event_id: int) -> Response:
+        """Return details for a single event."""
+        event = get_event_by_id(event_id)
+        return Response(EventSerializer(event).data, status=status.HTTP_200_OK)
