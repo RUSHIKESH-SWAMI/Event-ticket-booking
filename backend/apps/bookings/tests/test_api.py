@@ -7,7 +7,9 @@ from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from apps.accounts.tests.factories import UserFactory
 from apps.bookings.models import Booking
+from apps.bookings.tests.factories import BookingFactory
 from apps.events.models import Event
 from apps.events.tests.factories import EventFactory
 
@@ -225,3 +227,50 @@ def test_booking_snapshots_ticket_price_across_future_price_changes(
 
     booking = Booking.objects.get(id=booking_id)
     assert booking.total_price == Decimal("100.00")
+
+
+@pytest.mark.django_db
+def test_my_bookings_returns_own_bookings_newest_first_with_can_cancel(
+    auth_client: APIClient,
+    user: User,
+    upcoming_event: Event,
+    past_event: Event,
+) -> None:
+    """GET /api/bookings/me returns only own bookings ordered newest first."""
+    other_user = UserFactory()
+    BookingFactory(user=other_user, event=upcoming_event)
+
+    older = BookingFactory(user=user, event=past_event, status=Booking.Status.CONFIRMED)
+    cancelled = BookingFactory(user=user, event=upcoming_event, status=Booking.Status.CANCELLED)
+    newest = BookingFactory(user=user, event=upcoming_event, status=Booking.Status.CONFIRMED)
+
+    response = auth_client.get("/api/bookings/me")
+
+    assert response.status_code == status.HTTP_200_OK
+    body = response.json()
+    assert [item["id"] for item in body] == [newest.id, cancelled.id, older.id]
+
+    assert body[0]["can_cancel"] is True
+    assert body[0]["event"]["name"] == upcoming_event.name
+    assert body[0]["event"]["venue"] == upcoming_event.venue
+    assert "date_time" in body[0]["event"]
+    assert body[1]["can_cancel"] is False
+    assert body[2]["can_cancel"] is False
+
+
+@pytest.mark.django_db
+def test_my_bookings_returns_empty_list_when_user_has_none(auth_client: APIClient) -> None:
+    """GET /api/bookings/me returns [] for a user with no bookings."""
+    response = auth_client.get("/api/bookings/me")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == []
+
+
+@pytest.mark.django_db
+def test_my_bookings_requires_authentication(api_client: APIClient) -> None:
+    """Unauthenticated GET /api/bookings/me returns 401."""
+    response = api_client.get("/api/bookings/me")
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert response.json()["error"]["code"] == "not_authenticated"
