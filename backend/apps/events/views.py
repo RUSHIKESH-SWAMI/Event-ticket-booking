@@ -13,11 +13,12 @@ from apps.events.selectors import (
     search_upcoming_events,
 )
 from apps.events.serializers import (
+    AddSeatsSerializer,
     EventInputSerializer,
     EventSearchQuerySerializer,
     EventSerializer,
 )
-from apps.events.services import create_event, delete_event, update_event
+from apps.events.services import add_seats_to_event, create_event, delete_event, update_event
 
 
 class EventListCreateView(APIView):
@@ -82,3 +83,19 @@ class EventDetailView(APIView):
         event = get_event_by_id(event_id)
         delete_event(event)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class EventAddSeatsView(APIView):
+    """Admin-only endpoint to increment available seats on an event."""
+
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def post(self, request: Request, event_id: int) -> Response:
+        """Validate positive integer seat count and add atomically."""
+        serializer = AddSeatsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        event = add_seats_to_event(
+            event_id=event_id,
+            seats=serializer.validated_data["seats"],
+        )
+        return Response(EventSerializer(event).data, status=status.HTTP_200_OK)

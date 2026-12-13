@@ -92,3 +92,9 @@ class EventSearchQuerySerializer(serializers.Serializer):
             )
 
         return attrs
+
+
+class AddSeatsSerializer(serializers.Serializer):
+    """Validate add-seats payload with strict whole-number >= 1."""
+
+    seats = StrictPositiveIntegerField(min_value=1)

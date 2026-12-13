@@ -3,9 +3,9 @@
 from datetime import datetime
 from decimal import Decimal
 
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 
-from apps.common.exceptions import ConflictError
+from apps.common.exceptions import ConflictError, NotFoundError
 from apps.events.models import Event
 
 
@@ -86,3 +86,14 @@ def delete_event(event: Event) -> None:
     """Delete an event."""
     # TODO: reject or handle deletion when event has existing bookings (bookings task).
     event.delete()
+
+
+def add_seats_to_event(*, event_id: int, seats: int) -> Event:
+    """Atomically add seats to an event using row-level locking."""
+    with transaction.atomic():
+        event = Event.objects.select_for_update().filter(pk=event_id).first()
+        if event is None:
+            raise NotFoundError(f"Event with id {event_id} was not found.")
+        event.seats_available += seats
+        event.save(update_fields=["seats_available", "updated_at"])
+        return event
