@@ -2,7 +2,7 @@ import { LogOut, Menu, Shield, Ticket, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { Button } from './Button';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
