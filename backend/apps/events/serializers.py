@@ -54,3 +54,41 @@ class EventInputSerializer(serializers.Serializer):
         if value <= timezone.now():
             raise serializers.ValidationError("Event date must be in the future.")
         return value
+
+
+class EventSearchQuerySerializer(serializers.Serializer):
+    """Validate optional search/filter query parameters for upcoming events."""
+
+    name = serializers.CharField(required=False, allow_blank=True)
+    venue = serializers.CharField(required=False, allow_blank=True)
+    category = serializers.ChoiceField(choices=Event.Category.choices, required=False)
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+    min_price = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        required=False,
+    )
+    max_price = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        required=False,
+    )
+
+    def validate(self, attrs: dict) -> dict:
+        """Reject inverted date or price ranges."""
+        date_from = attrs.get("date_from")
+        date_to = attrs.get("date_to")
+        if date_from is not None and date_to is not None and date_from > date_to:
+            raise serializers.ValidationError({"date_from": ["date_from cannot be after date_to."]})
+
+        min_price = attrs.get("min_price")
+        max_price = attrs.get("max_price")
+        if min_price is not None and max_price is not None and min_price > max_price:
+            raise serializers.ValidationError(
+                {"min_price": ["min_price cannot be greater than max_price."]}
+            )
+
+        return attrs

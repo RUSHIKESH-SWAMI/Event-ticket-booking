@@ -7,8 +7,16 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import IsAdmin
-from apps.events.selectors import get_event_by_id, list_upcoming_events
-from apps.events.serializers import EventInputSerializer, EventSerializer
+from apps.events.selectors import (
+    get_event_by_id,
+    list_upcoming_events,
+    search_upcoming_events,
+)
+from apps.events.serializers import (
+    EventInputSerializer,
+    EventSearchQuerySerializer,
+    EventSerializer,
+)
 from apps.events.services import create_event, delete_event, update_event
 
 
@@ -34,8 +42,21 @@ class EventListCreateView(APIView):
         return Response(EventSerializer(event).data, status=status.HTTP_201_CREATED)
 
 
+class EventSearchView(APIView):
+    """Search and filter upcoming events using query parameters."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        """Validate query parameters and return matching upcoming events."""
+        serializer = EventSearchQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        events = search_upcoming_events(**serializer.validated_data)
+        return Response(EventSerializer(events, many=True).data, status=status.HTTP_200_OK)
+
+
 class EventDetailView(APIView):
-    """Detail endpoint: authenticated users can retrieve; admins can update."""
+    """Detail endpoint: authenticated users can retrieve; admins can update/delete."""
 
     def get_permissions(self) -> list:
         """Require IsAdmin for mutating methods."""
