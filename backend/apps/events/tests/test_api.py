@@ -532,3 +532,112 @@ def test_search_events_requires_authentication(api_client: APIClient) -> None:
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert response.json()["error"]["code"] == "not_authenticated"
+
+
+@pytest.mark.django_db
+def test_add_seats_as_admin_increments_seats_atomically(
+    admin_client: APIClient,
+    sold_out_event: Event,
+) -> None:
+    """POST /api/events/:id/add-seats by admin increments seats_available by exact count."""
+    initial_seats = sold_out_event.seats_available
+
+    response = admin_client.post(
+        f"{EVENTS_URL}/{sold_out_event.id}/add-seats",
+        {"seats": 50},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    body = response.json()
+    assert body["seats_available"] == initial_seats + 50
+    assert body["is_sold_out"] is False
+
+    sold_out_event.refresh_from_db()
+    assert sold_out_event.seats_available == initial_seats + 50
+
+
+@pytest.mark.django_db
+def test_add_seats_as_normal_user_returns_403_and_leaves_unchanged(
+    auth_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """Normal users cannot add seats and leave seats_available unchanged."""
+    initial_seats = upcoming_event.seats_available
+
+    response = auth_client.post(
+        f"{EVENTS_URL}/{upcoming_event.id}/add-seats",
+        {"seats": 10},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert response.json()["error"]["code"] == "permission_denied"
+    upcoming_event.refresh_from_db()
+    assert upcoming_event.seats_available == initial_seats
+
+
+@pytest.mark.django_db
+def test_add_seats_missing_event_returns_404(admin_client: APIClient) -> None:
+    """POST /api/events/:id/add-seats for nonexistent event returns 404."""
+    response = admin_client.post(
+        f"{EVENTS_URL}/999999/add-seats",
+        {"seats": 10},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.json()["error"]["code"] == "not_found"
+
+
+@pytest.mark.django_db
+def test_add_seats_without_token_returns_401(
+    api_client: APIClient,
+    upcoming_event: Event,
+) -> None:
+    """Unauthenticated POST /api/events/:id/add-seats returns 401."""
+    response = api_client.post(
+        f"{EVENTS_URL}/{upcoming_event.id}/add-seats",
+        {"seats": 10},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert response.json()["error"]["code"] == "not_authenticated"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"seats": 0},
+        {"seats": -5},
+        {"seats": 2.5},
+        {"seats": 2.0},
+        {"seats": "10"},
+        {"seats": True},
+        {"seats": None},
+        {},
+    ],
+)
+def test_add_seats_invalid_values_return_400_and_leave_unchanged(
+    admin_client: APIClient,
+    upcoming_event: Event,
+    payload: dict[str, object],
+) -> None:
+    """Invalid seat payloads return 400 and never modify seats_available in DB."""
+    initial_seats = upcoming_event.seats_available
+
+    response = admin_client.post(
+        f"{EVENTS_URL}/{upcoming_event.id}/add-seats",
+        payload,
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert "seats" in body["error"]["details"]
+
+    upcoming_event.refresh_from_db()
+    assert upcoming_event.seats_available == initial_seats
