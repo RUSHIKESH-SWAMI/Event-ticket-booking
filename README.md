@@ -356,11 +356,9 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on ev
   - The backend was built with strict TDD (Red → Green → Refactor commits); frontend tests were written after the UI features to save time within the deadline.
   - Every AI-assisted commit includes a `Co-authored-by` trailer, and full raw chat exports are stored in `prompts/`.
 
-<<REFLECTION — TO BE WRITTEN BY ME>>
-- What AI sped up most in my workflow:
-- Where AI was wrong or needed my correction:
-- How strict TDD kept AI output honest and verifiable:
-- What I learned from pairing with AI on this kata:
+### Reflection
+
+Using Claude to plan the architecture, business rules and edge cases before writing any code, and then giving Antigravity small, clearly-scoped prompts, let me build a full-stack app with 150+ backend tests in a single day — the planning mattered as much as the code generation. Strict TDD kept the AI honest: because every backend behaviour started as a failing test, I could verify the generated code against the requirements instead of trusting it, and edge cases like strict whole-number ticket counts and concurrent overbooking were caught by design. The AI still needed correction and supervision — it initially formatted the co-author trailer wrongly, hit environment issues (Docker permissions, a GitHub token missing workflow scope), and I had to make the judgement calls on assumptions such as role-based admins and returning 404 for other users' bookings. One trade-off I made consciously was writing the frontend tests after the UI to meet the deadline; next time I would keep TDD for the frontend too, and my main learning is that AI speeds up the "how", but deciding the "what" and "why" is still my responsibility.
 
 ---
 
