@@ -1,8 +1,10 @@
 # Event Ticket Booking System
 
+[![CI](https://github.com/RUSHIKESH-SWAMI/Event-ticket-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/RUSHIKESH-SWAMI/Event-ticket-booking/actions/workflows/ci.yml)
+
 ## Project Overview
 
-_To be completed._
+A full-stack Event Ticket Booking System built with Django REST Framework, PostgreSQL, and React + TypeScript + Tailwind CSS, featuring JWT authentication, atomic concurrency-safe bookings, search & filtering, a My Bookings portal, and an Admin event management console.
 
 ## Tech Stack
 
@@ -107,6 +109,8 @@ Frontend `.env` variables:
 
 ## Running Tests
 
+### Backend
+
 Tests run against local PostgreSQL via `pytest-django`:
 
 ```bash
@@ -115,6 +119,24 @@ cd backend
 .venv/bin/ruff check .
 .venv/bin/ruff format --check .
 ```
+
+### Frontend
+
+Tests run with Vitest, React Testing Library, `@testing-library/user-event`, and MSW:
+
+```bash
+cd frontend
+npm test
+npm run test:coverage
+npm run lint
+npm run build
+```
+
+## Continuous Integration (CI)
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every `push` and `pull_request` to `main`:
+- **Backend job:** Python 3.12 + PostgreSQL 16 service, `ruff check .`, `ruff format --check .`, and `pytest --cov=apps --cov-report=term-missing --cov-fail-under=90`.
+- **Frontend job:** Node 20, `npm ci`, `npm run lint`, `npm run test:coverage`, and `npm run build`.
 
 ## API Endpoints
 
@@ -345,7 +367,9 @@ _To be completed._
 
 ## My AI Usage
 
-_To be completed._
+- **Tools Used:** Gemini (Google Antigravity) as a pair-programming assistant.
+- **How It Was Used:** Assisted with scaffolding, writing TDD test cases and service-layer implementations, designing the React + Tailwind UI components, and configuring GitHub Actions CI.
+- **Testing Workflow Note:** The backend was built with strict TDD (Red-Green-Refactor commits); frontend tests were written after the UI features to save time within the deadline.
 
 ## Live Demo
 
