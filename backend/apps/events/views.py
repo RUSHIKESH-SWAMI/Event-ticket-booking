@@ -7,14 +7,24 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import IsAdmin
+from apps.events.selectors import list_upcoming_events
 from apps.events.serializers import EventInputSerializer, EventSerializer
 from apps.events.services import create_event
 
 
 class EventListCreateView(APIView):
-    """Collection endpoint for creating events (Admin only)."""
+    """Collection endpoint: any authenticated user can list; admins can create."""
 
-    permission_classes = [IsAuthenticated, IsAdmin]
+    def get_permissions(self) -> list:
+        """Require IsAdmin only for event creation."""
+        if self.request.method == "POST":
+            return [IsAuthenticated(), IsAdmin()]
+        return [IsAuthenticated()]
+
+    def get(self, request: Request) -> Response:
+        """Return all upcoming events ordered by date_time ascending."""
+        events = list_upcoming_events()
+        return Response(EventSerializer(events, many=True).data, status=status.HTTP_200_OK)
 
     def post(self, request: Request) -> Response:
         """Validate input and create a new event."""
